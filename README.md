@@ -10,7 +10,7 @@ Clear to Play is a free web app for coaches, PE teachers, and parents. Type a sc
 
 The top of the page sums up the day in one plain sentence, like "Outdoor activity is fine until 2 pm. Move indoors 2 to 5 pm because of heat." Each hour shows why it got its call and the concrete steps the official guidance asks for: rest breaks, a shorter practice, cooling supplies, and extra care for students with asthma.
 
-Live app: https://clear-to-play.vercel.app
+Live app: https://clear-to-play-pi.vercel.app
 
 ## Why
 
@@ -81,7 +81,7 @@ All free, no API keys, called straight from the browser.
 - [Open-Meteo Forecast API](https://open-meteo.com/en/docs) for weather (CC BY 4.0)
 - [Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-quality-api) for the U.S. AQI, from the CAMS forecasts (CC BY 4.0)
 - [Open-Meteo Geocoding API](https://open-meteo.com/en/docs/geocoding-api) for cities and ZIP codes
-- [Photon by komoot](https://photon.komoot.io/) for school names that Open-Meteo does not list (OpenStreetMap data, ODbL)
+- [Photon by komoot](https://photon.komoot.io/) for school names that Open-Meteo does not list, with [Nominatim](https://nominatim.org/) as a backup if Photon is down (both use [OpenStreetMap](https://www.openstreetmap.org/copyright) data, ODbL)
 
 Formula sources:
 
@@ -118,7 +118,7 @@ The tests in `src/lib/*.test.ts` check every threshold edge in both tables (for 
 src/lib/wbgt.ts       WBGT estimate (NWS globe formula, Stull wet bulb, FAO-56 wind)
 src/lib/guidance.ts   GHSA and EPA tables, word for word, with source links
 src/lib/verdict.ts    hourly calls, grouping, and the summary sentence
-src/lib/api.ts        Open-Meteo and Photon requests, joining forecast and air data
+src/lib/api.ts        Open-Meteo, Photon, and Nominatim requests, joining forecast and air data
 src/lib/url.ts        shareable link state
 src/components/       search form, timeline, hour cards, method section, print card
 ```
@@ -133,4 +133,4 @@ Open-source tools and assets used:
 
 - [React](https://react.dev/), [Vite](https://vite.dev/), [TypeScript](https://www.typescriptlang.org/), [Vitest](https://vitest.dev/), [oxlint](https://oxc.rs/)
 - Fonts through [Fontsource](https://fontsource.org/): [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/) by the Braille Institute, and [Fraunces](https://github.com/undercasetype/Fraunces) by Undercase Type, both under the SIL Open Font License
-- Weather and air data by [Open-Meteo.com](https://open-meteo.com/), school search by [Photon](https://photon.komoot.io/) with data from OpenStreetMap contributors
+- Weather and air data by [Open-Meteo.com](https://open-meteo.com/), school search by [Photon](https://photon.komoot.io/) and [Nominatim](https://nominatim.org/) with data from OpenStreetMap contributors

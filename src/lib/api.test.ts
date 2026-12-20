@@ -4,6 +4,7 @@ import {
   forecastDates,
   mainPollutant,
   matchesQualifier,
+  nominatimLabel,
   omLabel,
   parseQuery,
   photonLabel,
@@ -54,6 +55,14 @@ describe('labels', () => {
   test('U.S. places show the state, others show the country', () => {
     expect(omLabel({ name: 'Phoenix', latitude: 0, longitude: 0, admin1: 'Arizona', country: 'United States', country_code: 'US' })).toBe('Phoenix, Arizona')
     expect(omLabel({ name: 'Darwin', latitude: 0, longitude: 0, admin1: 'Northern Territory', country: 'Australia', country_code: 'AU' })).toBe('Darwin, Northern Territory, Australia')
+  })
+  test('Nominatim school results', () => {
+    expect(
+      nominatimLabel({ lat: '45.5', lon: '-122.7', name: 'Lincoln High School', address: { city: 'Portland', state: 'Oregon', country_code: 'us', country: 'United States' } }),
+    ).toBe('Lincoln High School, Portland, Oregon')
+    expect(nominatimLabel({ lat: '0', lon: '0', display_name: 'Some School, Town, Country', address: { town: 'Town', country_code: 'gb', country: 'United Kingdom' } })).toBe(
+      'Some School, Town, United Kingdom',
+    )
   })
   test('Photon school results', () => {
     expect(photonLabel({ name: 'Lincoln High School', city: 'Portland', state: 'Oregon', countrycode: 'US', country: 'United States' })).toBe('Lincoln High School, Portland, Oregon')

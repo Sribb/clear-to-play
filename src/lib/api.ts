@@ -6,6 +6,9 @@
  * Open-Meteo air:       https://open-meteo.com/en/docs/air-quality-api
  * Photon (komoot), used only when Open-Meteo finds nothing, such as a
  * school name: https://photon.komoot.io (OpenStreetMap data)
+ * Nominatim, a second fallback if Photon is down or finds nothing. One search
+ * per button press, well inside its usage policy:
+ * https://operations.osmfoundation.org/policies/nominatim/
  */
 import { cToF, isNum } from './units'
 import { estimateWbgtF } from './wbgt'
@@ -20,6 +23,7 @@ export interface Place {
 
 const GEO_URL = 'https://geocoding-api.open-meteo.com/v1/search'
 const PHOTON_URL = 'https://photon.komoot.io/api/'
+const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search'
 const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast'
 const AIR_URL = 'https://air-quality-api.open-meteo.com/v1/air-quality'
 
@@ -129,11 +133,40 @@ export function photonLabel(p: PhotonFeature['properties']): string {
   return parts.filter(Boolean).join(', ')
 }
 
-async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
-  const res = await fetch(url, { signal })
-  if (!res.ok) throw new Error(`Request failed (${res.status})`)
-  return (await res.json()) as T
+interface NominatimResult {
+  lat: string
+  lon: string
+  name?: string
+  display_name?: string
+  address?: { city?: string; town?: string; village?: string; state?: string; country?: string; country_code?: string }
 }
+
+export function nominatimLabel(r: NominatimResult): string {
+  const a = r.address ?? {}
+  const name = r.name || (r.display_name ?? '').split(',')[0].trim()
+  const city = a.city ?? a.town ?? a.village
+  const parts = [name, city !== name ? city : undefined, a.state]
+  if (a.country_code && a.country_code.toLowerCase() !== 'us') parts.push(a.country)
+  return parts.filter(Boolean).join(', ')
+}
+
+/** GET JSON with a time limit, so a slow service cannot hang the page. */
+async function getJson<T>(url: string, signal?: AbortSignal, timeoutMs = 15000): Promise<T> {
+  const ac = new AbortController()
+  const timer = setTimeout(() => ac.abort(), timeoutMs)
+  const onAbort = () => ac.abort()
+  signal?.addEventListener('abort', onAbort, { once: true })
+  try {
+    const res = await fetch(url, { signal: ac.signal })
+    if (!res.ok) throw new Error(`Request failed (${res.status})`)
+    return (await res.json()) as T
+  } finally {
+    clearTimeout(timer)
+    signal?.removeEventListener('abort', onAbort)
+  }
+}
+
+const FALLBACK_TIMEOUT_MS = 6000
 
 const validCoord = (lat: unknown, lon: unknown) =>
   isNum(lat) && isNum(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180
@@ -159,22 +192,33 @@ export async function geocode(raw: string, signal?: AbortSignal): Promise<Place[
     return results.slice(0, 5).map((r) => ({ label: omLabel(r), lat: r.latitude, lon: r.longitude }))
   }
 
-  // Fallback for school names and other places Open-Meteo does not index.
+  // Fallbacks for school names and other places Open-Meteo does not index.
   const text = parsed.kind === 'zip' ? parsed.zip : parsed.full
-  const ph = await getJson<{ features?: PhotonFeature[] }>(
-    `${PHOTON_URL}?${new URLSearchParams({ q: text, limit: '5', lang: 'en' })}`,
-    signal,
-  ).catch(() => ({ features: [] }))
   const seen = new Set<string>()
   const out: Place[] = []
-  for (const f of ph.features ?? []) {
-    const [lon, lat] = f.geometry?.coordinates ?? []
-    if (!validCoord(lat, lon)) continue
-    const label = photonLabel(f.properties ?? {})
-    if (!label || seen.has(label)) continue
+  const add = (label: string, lat: number, lon: number) => {
+    if (!label || seen.has(label) || !validCoord(lat, lon) || out.length >= 5) return
     seen.add(label)
     out.push({ label, lat, lon })
   }
+
+  const ph = await getJson<{ features?: PhotonFeature[] }>(
+    `${PHOTON_URL}?${new URLSearchParams({ q: text, limit: '5', lang: 'en' })}`,
+    signal,
+    FALLBACK_TIMEOUT_MS,
+  ).catch(() => ({ features: [] }))
+  for (const f of ph.features ?? []) {
+    const [lon, lat] = f.geometry?.coordinates ?? []
+    add(photonLabel(f.properties ?? {}), lat, lon)
+  }
+  if (out.length > 0 || signal?.aborted) return out
+
+  const nm = await getJson<NominatimResult[]>(
+    `${NOMINATIM_URL}?${new URLSearchParams({ q: text, format: 'jsonv2', limit: '5', addressdetails: '1' })}`,
+    signal,
+    FALLBACK_TIMEOUT_MS,
+  ).catch(() => [] as NominatimResult[])
+  for (const r of Array.isArray(nm) ? nm : []) add(nominatimLabel(r), Number(r.lat), Number(r.lon))
   return out
 }
 

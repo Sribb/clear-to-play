@@ -214,8 +214,9 @@ export default function App() {
           </p>
           <p>
             Weather and air data by <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo.com</a>{' '}
-            (CC BY 4.0). School search by <a href="https://photon.komoot.io/" target="_blank" rel="noreferrer">Photon</a>,
-            map data from OpenStreetMap contributors.{' '}
+            (CC BY 4.0). School search by <a href="https://photon.komoot.io/" target="_blank" rel="noreferrer">Photon</a> and{' '}
+            <a href="https://nominatim.org/" target="_blank" rel="noreferrer">Nominatim</a>, with data from{' '}
+            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>.{' '}
             <a href="https://github.com/Sribb/clear-to-play" target="_blank" rel="noreferrer">Source code</a>
           </p>
         </footer>
