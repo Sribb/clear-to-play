@@ -131,7 +131,7 @@ export function summarize(hours: HourResult[]): string {
     if (count('indoors')) bits.push(`move indoors for ${plural(count('indoors'))}`)
     if (count('modify')) bits.push(`modify activity for ${plural(count('modify'))}`)
     const what = bits.length ? bits.join(' and ') : 'check each hour'
-    return `Conditions change a lot today. Plan to ${what}. See each hour below.`
+    return `Conditions change a lot from hour to hour. Plan to ${what}. See each hour below.`
   }
 
   return segs

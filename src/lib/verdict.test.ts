@@ -89,7 +89,7 @@ describe('segments and summary', () => {
   test('a choppy day gets a short count instead of a long sentence', () => {
     const hours = day([[7, 75, 30], [8, 85, 30], [9, 75, 30], [10, 93, 30], [11, 75, 30], [12, 85, 30]])
     expect(summarize(hours)).toBe(
-      'Conditions change a lot today. Plan to move indoors for 1 hour and modify activity for 2 hours. See each hour below.',
+      'Conditions change a lot from hour to hour. Plan to move indoors for 1 hour and modify activity for 2 hours. See each hour below.',
     )
   })
 
