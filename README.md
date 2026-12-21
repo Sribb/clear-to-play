@@ -27,6 +27,7 @@ It fits two hackathon themes: **air pollution** (AQI from fine particles, ozone,
 - For today, past hours are dimmed and the summary covers only the hours left
 - A shareable link (`?q=...&d=today` or `&d=tomorrow`, plus the exact place picked)
 - A print-friendly daily card for a clipboard or the gym door
+- An AI message writer: turns the day's plan into a short message for families or the team, in 11 languages, with a check that the message keeps every time block and adds no new numbers (see below)
 - Works on phones first, with no sign in and no tracking scripts
 
 ## How the verdict is computed
@@ -42,6 +43,18 @@ It fits two hackathon themes: **air pollution** (AQI from fine particles, ozone,
 5. **Final call.** The stricter of the two wins. If both tie, the app names both causes.
 
 All of this logic lives in `src/lib/` with the source link written next to every number.
+
+## The AI message writer
+
+Coaches and teachers still have to tell families and players about the plan, often in more than one language. The message writer does that step.
+
+- **The AI never makes the call.** GO, MODIFY, and MOVE INDOORS come only from the guidance tables above. The browser sends the finished plan (time blocks, calls, causes, and the peak WBGT or AQI) to `api/notice.ts`.
+- **Closed input.** The server checks every field against fixed patterns and lists (`parseNoticeRequest` in `src/lib/notice.ts`). The only free text is the place name, capped at 100 characters. The endpoint cannot be used as a general chatbot.
+- **Fixed facts.** The server turns the plan into fixed English facts, plus two prewritten lines (water and light clothes for heat, the EPA asthma line for air). The model, Claude Haiku through Vercel AI Gateway, only rewords those facts into a 50 to 120 word message in the chosen language.
+- **A check after the model.** `checkDraft` reads every number in the draft (including Arabic-Indic and Devanagari digits, and comma decimals) and rejects any number that is not in the facts. It also checks that every time block is still there. If the first draft fails, the server asks once more with the problems listed. If it still fails, the page shows the problems above the draft.
+- **A person sends it.** The page labels it an AI draft and asks the user to compare it with the plan. Nothing is sent automatically.
+
+Auth to AI Gateway uses the Vercel deployment's OIDC token, so no API key is in the code. The message writer was added on December 20, 2026.
 
 ## Guidance tables
 
@@ -96,6 +109,7 @@ Formula sources:
 - When fed measured weather, the WBGT formulas were usually within about 1 C (about 2 F) of real sensors in the North Carolina test, with the biggest misses in strong midday sun. Forecast weather adds its own error. Shade, turf, pavement, and local wind matter a lot.
 - Outside Europe, air quality comes from the CAMS global forecast, which uses grid squares about 45 km wide and 3 hour steps. It can miss a nearby fire, a busy road, or a local inversion. Particle AQI is a 24 hour rolling average, so it changes slowly.
 - The app does not check for lightning, storms, or cold.
+- The message writer's check catches added or dropped numbers and times, not every wording mistake, and it cannot judge a translation's tone. Read the draft before sending it.
 - The heat table is Georgia's. The air guidance is national (U.S.). The app works anywhere Open-Meteo has data, but the guidance is written for U.S. schools.
 
 ## Run it locally
@@ -110,6 +124,8 @@ npm run lint       # oxlint
 npm run build      # typecheck and build to dist/
 ```
 
+The message writer runs as a Vercel Function (`api/notice.ts`). To try it locally, link the project with `vercel link`, run `vercel env pull` to get an OIDC token, then `vercel dev`. Set `AI_GATEWAY_MODEL` to use a different model.
+
 The tests in `src/lib/*.test.ts` check every threshold edge in both tables (for example 81.9 F vs 82.0 F, AQI 100 vs 101), the WBGT formulas against published worked examples, the summary sentences, and the shareable link parsing.
 
 ## Project layout
@@ -120,6 +136,8 @@ src/lib/guidance.ts   GHSA and EPA tables, word for word, with source links
 src/lib/verdict.ts    hourly calls, grouping, and the summary sentence
 src/lib/api.ts        Open-Meteo, Photon, and Nominatim requests, joining forecast and air data
 src/lib/url.ts        shareable link state
+src/lib/notice.ts     message writer rules: input checks, fixed facts, prompt, draft check
+api/notice.ts         Vercel Function that calls the model and runs the draft check
 src/components/       search form, timeline, hour cards, method section, print card
 ```
 

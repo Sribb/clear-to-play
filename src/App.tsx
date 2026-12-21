@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { HourList, Timeline, VerdictPill } from './components/Hours'
 import { HonestyNote, Method } from './components/Method'
+import { NoticeWriter } from './components/Notice'
 import { PrintCard } from './components/PrintCard'
 import { SearchForm, type SearchValues } from './components/SearchForm'
 import { buildDay, fetchAir, fetchForecast, geocode, type Place } from './lib/api'
@@ -210,7 +211,8 @@ export default function App() {
         <footer className="footer">
           <p>
             Built by Sriyan Bodla with help from Claude (Anthropic) AI coding tools. Started December 20, 2026 for
-            Syntax Hacks 2026 and unihacks.
+            Syntax Hacks 2026 and unihacks. The message writer uses Claude Haiku through Vercel AI Gateway; the
+            GO, MODIFY, and MOVE INDOORS calls never come from AI.
           </p>
           <p>
             Weather and air data by <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo.com</a>{' '}
@@ -339,6 +341,16 @@ function Result({
         <button type="button" className="btn" onClick={onCopy}>{copied ? 'Link copied' : 'Copy link'}</button>
         <button type="button" className="btn" onClick={() => window.print()}>Print daily card</button>
       </div>
+
+      {left.length > 0 && (
+        <NoticeWriter
+          key={`${query.place.label}|${date}|${query.from}|${query.to}`}
+          place={query.place.label}
+          day={query.day}
+          date={date}
+          hours={left}
+        />
+      )}
 
       {airMissing && (
         <p className="notice">Air quality data did not load, so these calls only use heat. Try again in a minute.</p>
